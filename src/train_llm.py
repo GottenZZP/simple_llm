@@ -78,11 +78,12 @@ class SimpleLLM(nn.Module):
         
     def forward(self, x):
         batch_size, seq_len = x.size()
+        device = x.device  # 获取输入张量的设备
         x = self.embedding(x) * math.sqrt(self.d_model)
         x = x + self.pos_encoding[:seq_len]
         
-        # Causal mask for autoregressive generation - 修正维度
-        mask = torch.tril(torch.ones(seq_len, seq_len)).unsqueeze(0).unsqueeze(0)
+        # Causal mask for autoregressive generation - 修正维度，并确保在正确的设备上
+        mask = torch.tril(torch.ones(seq_len, seq_len, device=device)).unsqueeze(0).unsqueeze(0)
         mask = mask.expand(batch_size, self.layers[0].attention.n_heads, seq_len, seq_len)
         
         for layer in self.layers:
@@ -104,19 +105,20 @@ class SimpleTokenizer:
     def decode(self, tokens):
         return ''.join([self.idx_to_char[t] for t in tokens if t in self.idx_to_char])
 
-# Training function
 def train_model():
-    # 加载数据集
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    print(f"使用设备: {device}")
+    
     texts = load_dataset("data/training_sentences.txt")
     if len(texts) < 100:
-        texts = texts * 3 
+        texts = texts * 3
     
     tokenizer = SimpleTokenizer(texts)
     print(f"EOS token ID: {tokenizer.char_to_idx.get('$', 'Not found')}")
     dataset = SimpleDataset(texts, tokenizer)
     dataloader = DataLoader(dataset, batch_size=8, shuffle=True)
     
-    model = SimpleLLM(vocab_size=tokenizer.vocab_size)
+    model = SimpleLLM(vocab_size=tokenizer.vocab_size).to(device)
     optimizer = optim.Adam(model.parameters(), lr=1e-3)
     criterion = nn.CrossEntropyLoss()
     
@@ -124,6 +126,7 @@ def train_model():
     for epoch in range(10):
         total_loss = 0
         for batch_idx, (inputs, targets) in enumerate(dataloader):
+            inputs, targets = inputs.to(device), targets.to(device)
             optimizer.zero_grad()
             outputs = model(inputs)
             loss = criterion(outputs.view(-1, tokenizer.vocab_size), targets.view(-1))

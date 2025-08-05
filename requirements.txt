@@ -1,0 +1,7 @@
+# Core dependencies
+torch>=2.2.0
+
+# Note: For GPU support, install CUDA version:
+# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+
+# All other imports (math, random, json, time, sys, os) are Python built-in modules
