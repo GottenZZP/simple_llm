@@ -1,6 +1,7 @@
 # Simple LLM - 简单的大语言模型
 
-一个基于PyTorch实现的简单Transformer语言模型，支持GPU训练和文本生成。
+一个基于PyTorch实现的极简Transformer语言模型，支持GPU训练和文本生成。
+模型+训练代码仅在150行以内！带你一步一步实现一个简单的LLM！
 
 ## 📺 教学视频
 
