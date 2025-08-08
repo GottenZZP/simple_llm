@@ -1,12 +1,12 @@
 import torch
 import time
 import sys
-from train_llm import SimpleLLM, SimpleTokenizer
+from train_llm import MiniLLM, MiniTokenizer
 
 def load_model(checkpoint_path='checkpoints/final_model.pth'):
     """加载保存的模型"""
     checkpoint = torch.load(checkpoint_path, map_location='cpu')
-    model = SimpleLLM(vocab_size=checkpoint['vocab_size'])
+    model = MiniLLM(vocab_size=checkpoint['vocab_size'])
     model.load_state_dict(checkpoint['model_state_dict'])
     tokenizer = checkpoint['tokenizer']
     model.eval()

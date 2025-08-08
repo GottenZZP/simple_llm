@@ -5,7 +5,7 @@ from torch.utils.data import DataLoader, Dataset
 from generate_dataset import load_dataset
 import math
 
-class SimpleDataset(Dataset):
+class MiniDataset(Dataset):
     def __init__(self, texts, tokenizer, max_length=128):
         self.texts = texts
         self.tokenizer = tokenizer
@@ -66,7 +66,7 @@ class TransformerBlock(nn.Module):
         ff_out = self.feed_forward(x)
         return self.norm2(x + ff_out)
 
-class SimpleLLM(nn.Module):
+class MiniLLM(nn.Module):
     def __init__(self, vocab_size, d_model=256, n_heads=8, n_layers=6, d_ff=1024, max_seq_len=128):
         super().__init__()
         self.d_model = d_model
@@ -91,7 +91,7 @@ class SimpleLLM(nn.Module):
         x = self.ln_f(x)
         return self.lm_head(x)
 
-class SimpleTokenizer:
+class MiniTokenizer:
     def __init__(self, texts):
         chars = sorted(set(''.join(texts))) # 字符级分词
         self.char_to_idx = {ch: i for i, ch in enumerate(chars)}
@@ -108,20 +108,20 @@ def train_model():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f"使用设备: {device}")
     
-    texts = load_dataset("data/training_sentences.txt") # 加载数据集
-    texts = texts * 10
+    texts = "Hello tongjiang!$,Hello world!$,Good morning!$,How are you doing?$,This is a simple sentence.$"
+    texts = texts.split(',') * 50
     
-    tokenizer = SimpleTokenizer(texts)
+    tokenizer = MiniTokenizer(texts)
     print(f"EOS token ID: {tokenizer.char_to_idx.get('$', 'Not found')}")
-    dataset = SimpleDataset(texts, tokenizer)
+    dataset = MiniDataset(texts, tokenizer)
     dataloader = DataLoader(dataset, batch_size=8, shuffle=True)
     
-    model = SimpleLLM(vocab_size=tokenizer.vocab_size).to(device)
+    model = MiniLLM(vocab_size=tokenizer.vocab_size).to(device)
     optimizer = optim.Adam(model.parameters(), lr=1e-3)
     criterion = nn.CrossEntropyLoss()
     
     model.train()
-    for epoch in range(5):
+    for epoch in range(3):
         total_loss = 0
         for batch_idx, (inputs, targets) in enumerate(dataloader):
             inputs, targets = inputs.to(device), targets.to(device)
@@ -134,6 +134,7 @@ def train_model():
         
         print(f"Epoch {epoch+1}, Loss: {total_loss/len(dataloader):.4f}")
     # 保存最终模型
+    os.makedirs('checkpoints', exist_ok=True)
     torch.save({'model_state_dict': model.state_dict(), 'tokenizer': tokenizer, 'vocab_size': tokenizer.vocab_size}, 'checkpoints/final_model.pth')
     print("Final model saved!")
     return model, tokenizer
