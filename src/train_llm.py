@@ -82,7 +82,6 @@ class SimpleLLM(nn.Module):
         x = self.embedding(x) * math.sqrt(self.d_model)
         x = x + self.pos_encoding[:seq_len]
         
-        # Causal mask for autoregressive generation - 修正维度，并确保在正确的设备上
         mask = torch.tril(torch.ones(seq_len, seq_len, device=device)).unsqueeze(0).unsqueeze(0)
         mask = mask.expand(batch_size, self.layers[0].attention.n_heads, seq_len, seq_len)
         
@@ -94,7 +93,7 @@ class SimpleLLM(nn.Module):
 
 class SimpleTokenizer:
     def __init__(self, texts):
-        chars = sorted(set(''.join(texts)))
+        chars = sorted(set(''.join(texts))) # 字符级分词
         self.char_to_idx = {ch: i for i, ch in enumerate(chars)}
         self.idx_to_char = {i: ch for i, ch in enumerate(chars)}
         self.vocab_size = len(chars)
@@ -109,9 +108,8 @@ def train_model():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f"使用设备: {device}")
     
-    texts = load_dataset("data/training_sentences.txt")
-    if len(texts) < 100:
-        texts = texts * 3
+    texts = load_dataset("data/training_sentences.txt") # 加载数据集
+    texts = texts * 10
     
     tokenizer = SimpleTokenizer(texts)
     print(f"EOS token ID: {tokenizer.char_to_idx.get('$', 'Not found')}")
@@ -123,7 +121,7 @@ def train_model():
     criterion = nn.CrossEntropyLoss()
     
     model.train()
-    for epoch in range(10):
+    for epoch in range(5):
         total_loss = 0
         for batch_idx, (inputs, targets) in enumerate(dataloader):
             inputs, targets = inputs.to(device), targets.to(device)
