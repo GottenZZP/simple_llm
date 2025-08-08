@@ -2,8 +2,8 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader, Dataset
-from generate_dataset import load_dataset
 import math
+import os
 
 class MiniDataset(Dataset):
     def __init__(self, texts, tokenizer, max_length=128):
