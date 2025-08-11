@@ -74,7 +74,7 @@ class MiniLLM(nn.Module):
         self.pos_encoding = nn.Parameter(torch.randn(max_seq_len, d_model))
         self.layers = nn.ModuleList([TransformerBlock(d_model, n_heads, d_ff) for _ in range(n_layers)])
         self.ln_f = nn.LayerNorm(d_model)
-        self.lm_head = nn.Linear(d_model, vocab_size) # TODO
+        self.lm_head = nn.Linear(d_model, vocab_size)
         
     def forward(self, x):
         batch_size, seq_len = x.size()
