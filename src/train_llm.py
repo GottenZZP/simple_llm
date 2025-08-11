@@ -17,8 +17,8 @@ class MiniDataset(Dataset):
     def __getitem__(self, idx):
         text = self.texts[idx]
         tokens = self.tokenizer.encode(text)[:self.max_length]
-        tokens = tokens + [0] * (self.max_length - len(tokens))  # padding
-        return torch.tensor(tokens[:-1]), torch.tensor(tokens[1:])  # input, target
+        tokens = tokens + [0] * (self.max_length - len(tokens))
+        return torch.tensor(tokens[:-1]), torch.tensor(tokens[1:])
 
 class MultiHeadAttention(nn.Module):
     def __init__(self, d_model, n_heads):
@@ -74,7 +74,7 @@ class MiniLLM(nn.Module):
         self.pos_encoding = nn.Parameter(torch.randn(max_seq_len, d_model))
         self.layers = nn.ModuleList([TransformerBlock(d_model, n_heads, d_ff) for _ in range(n_layers)])
         self.ln_f = nn.LayerNorm(d_model)
-        self.lm_head = nn.Linear(d_model, vocab_size)
+        self.lm_head = nn.Linear(d_model, vocab_size) # TODO
         
     def forward(self, x):
         batch_size, seq_len = x.size()
@@ -87,18 +87,18 @@ class MiniLLM(nn.Module):
         
         for layer in self.layers:
             x = layer(x, mask)
-        
+
         x = self.ln_f(x)
         return self.lm_head(x)
 
 class MiniTokenizer:
     def __init__(self, texts):
-        chars = sorted(set(''.join(texts))) # 字符级分词
+        chars = sorted(set(''.join(texts))) # 字符级分词 
         self.char_to_idx = {ch: i for i, ch in enumerate(chars)}
         self.idx_to_char = {i: ch for i, ch in enumerate(chars)}
-        self.vocab_size = len(chars)
+        self.vocab_size = len(chars) 
     
-    def encode(self, text):
+    def encode(self, text): 
         return [self.char_to_idx[ch] for ch in text if ch in self.char_to_idx]
     
     def decode(self, tokens):

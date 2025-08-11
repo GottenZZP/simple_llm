@@ -23,10 +23,7 @@ simple_llm/
 ├── src/
 │   ├── train_llm.py          # 模型训练脚本
 │   ├── inference.py          # 推理和文本生成
-│   └── generate_dataset.py   # 数据集生成
-├── data/
-│   └── training_sentences.txt # 训练数据
-├── checkpoints/
+├── checkpoints/              # 该文件夹在训练后会自动创建
 │   └── final_model.pth       # 训练好的模型
 ├── requirements.txt          # 项目依赖
 └── README.md                # 项目说明
