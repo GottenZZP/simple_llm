@@ -1,199 +1,105 @@
-# Simple LLM - 简单的大语言模型
+# Simple LLM
 
-一个基于PyTorch实现的极简Transformer语言模型，支持GPU训练和文本生成。
-模型+训练代码仅在150行以内！带你一步一步实现一个简单的LLM！
+用不到 150 行 PyTorch 代码，从零写一个能训练、能生成文字的 Transformer 语言模型。
 
-## 📺 教学视频
+适合刚学大模型、想看清楚“预训练到底在做什么”的人：输入输出长什么样，损失怎么算，训练完怎么一个字一个字地生成。没有显卡也能跑，在 M2 Max 的 CPU 上训练一次约 11 秒。
 
-本项目配套的详细教学视频已发布在B站：
+> 这是教学用的玩具模型。它只在 5 句英文上训练，能把这几句话背下来，但不会聊天，也不懂中文。
 
-**[👉 点击观看教学视频 - ZzPower铜匠的B站主页](https://space.bilibili.com/383863169?spm_id_from=333.1007.0.0)**
+更多动画讲解见 B 站 [算法魔法师](https://space.bilibili.com/3546972082408260)。
 
-视频内容包括：
-- 🎯 项目架构详解
-- 🔧 环境配置和依赖安装
-- 🚀 GPU训练配置
-- 💡 代码实现原理
-- 🎮 实际演示和效果展示
+## 快速开始
 
-## 项目结构
-
-```
-simple_llm/
-├── src/
-│   ├── train_llm.py          # 模型训练脚本
-│   ├── inference.py          # 推理和文本生成
-├── checkpoints/              # 该文件夹在训练后会自动创建
-│   └── final_model.pth       # 训练好的模型
-├── requirements.txt          # 项目依赖
-└── README.md                # 项目说明
-```
-
-## 功能特性
-
-- 🚀 **GPU加速训练**: 自动检测并使用CUDA GPU进行训练
-- 🧠 **Transformer架构**: 实现了多头注意力机制和前馈网络
-- 📝 **文本生成**: 支持交互式文本生成和批量演示
-- 📊 **训练监控**: 实时显示训练进度和GPU内存使用情况
-- 🎯 **简单易用**: 开箱即用的训练和推理脚本
-
-## 安装依赖
-
-### 方法1: 使用requirements.txt
+需要 Python 3.10 或更高版本。
 
 ```bash
-# 安装CPU版本
+git clone https://github.com/GottenZZP/simple_llm.git
+cd simple_llm
 pip install -r requirements.txt
-
-# 安装GPU版本 (推荐)
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
 ```
 
-### 方法2: 手动安装
-
-```bash
-# GPU版本 (推荐)
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-
-# CPU版本
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
-```
-
-## 使用方法
-
-### 1. 生成训练数据
-
-```bash
-python src/generate_dataset.py
-```
-
-### 2. 训练模型
+**1. 训练**
 
 ```bash
 python src/train_llm.py
 ```
 
-训练过程中会显示：
-- GPU检测信息
-- 训练进度
-- 损失值变化
-- GPU内存使用情况
+```text
+使用设备: cpu
+EOS token ID: 2
+Epoch 1, Loss: 0.5753
+Epoch 2, Loss: 0.2529
+Epoch 3, Loss: 0.0924
+Final model saved!
+Training completed!
+```
 
-### 3. 文本生成
+模型会保存到 `checkpoints/final_model.pth`。训练数据就写在代码里，不需要另外下载。
+
+**2. 生成**
 
 ```bash
 python src/inference.py
 ```
 
-选择模式：
-- **交互式对话**: 输入前缀，模型生成后续文本
-- **快速演示**: 预设示例的批量生成
+输入 `2` 看预设示例，输入 `1` 自己写开头，让模型接着写。例如输入 `How are`，模型会接上 ` you doing?`。
 
-## 模型架构
+默认只训练 3 轮，生成的句子里常有错字。想要更稳定的结果，把 `train_llm.py` 里的 `range(3)` 改成 `range(10)` 再训练一次。
 
-- **词汇表**: 字符级tokenizer
-- **模型维度**: 256
-- **注意力头数**: 8
-- **层数**: 6
-- **前馈维度**: 1024
-- **最大序列长度**: 128
+每次训练的随机初始化不同，你看到的损失和文字会和上面略有出入。
 
-## 系统要求
+## 代码导读
 
-### 最低要求
-- Python 3.8+
-- 4GB RAM
-- 1GB 存储空间
+训练代码都在 [`src/train_llm.py`](src/train_llm.py)，建议从 `train_model()` 开始，顺着执行顺序往上看：
 
-### 推荐配置
-- Python 3.10+
-- NVIDIA GPU (4GB+ VRAM)
-- 8GB+ RAM
-- CUDA 11.8+
+| 代码 | 做什么 |
+| --- | --- |
+| `train_model()` | 准备数据、训练 3 轮、保存模型 |
+| `MiniTokenizer` | 把每个字符变成一个编号，词表共 27 个字符 |
+| `MiniDataset` | 把句子错开一位，得到输入和目标：看到前面的字，预测下一个字 |
+| `MiniLLM` | 词嵌入 + 位置编码 + 6 层 Transformer + 输出层，约 479 万参数 |
+| `TransformerBlock` | 一层 Transformer：注意力、前馈网络、残差连接和归一化 |
+| `MultiHeadAttention` | 多头注意力，用因果掩码保证每个字只能看到它前面的内容 |
 
-## GPU支持
+[`src/inference.py`](src/inference.py) 负责加载模型并逐字生成，遇到结束符 `$` 就停下。
 
-项目自动检测GPU可用性：
+默认参数：
 
-```python
-device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-```
+| 参数 | 值 |
+| --- | --- |
+| 模型维度 `d_model` | 256 |
+| 注意力头数 `n_heads` | 8 |
+| 层数 `n_layers` | 6 |
+| 前馈维度 `d_ff` | 1024 |
+| 最大长度 `max_seq_len` | 128 |
+| 批大小 / 学习率 / 轮数 | 8 / 1e-3 / 3 |
 
-如果遇到GPU不可用的问题：
+## 为了简单做的取舍
 
-1. **检查CUDA安装**: `nvidia-smi`
-2. **安装CUDA版PyTorch**: 
-   ```bash
-   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-   ```
-3. **验证GPU**: 运行训练脚本查看GPU检测信息
+看懂主流程后，可以试着自己改进这几处：
 
-## 训练参数
+- **补齐也算进了损失。** 句子短于 128 个字符时会用编号 0 补齐，而 0 恰好也是空格的编号，所以损失数值看起来偏低。更规范的做法是单独设一个补齐符，并在计算损失时忽略它。
+- **没有验证集。** 训练数据只有 5 句话重复 50 遍，损失下降只说明模型背下来了，不代表它学会了语言。
+- **生成时没有缓存。** 每生成一个字都会重新计算前面的全部内容，真实的大模型会用 KV Cache 避免重复计算。
 
-可在 `train_llm.py` 中调整：
+## 换成自己的数据
 
-```python
-# 模型参数
-vocab_size = tokenizer.vocab_size
-d_model = 256          # 模型维度
-n_heads = 8            # 注意力头数
-n_layers = 6           # 层数
-d_ff = 1024           # 前馈维度
+修改 `train_model()` 里的 `texts`。句子之间用英文逗号分隔，每句以 `$` 结尾，单句超过 128 个字符的部分会被截掉。词表会根据数据自动生成，所以换成中文句子也可以训练。
 
-# 训练参数
-batch_size = 8         # 批次大小
-learning_rate = 1e-3   # 学习率
-epochs = 10            # 训练轮数
-```
+## 常见问题
 
-## 故障排除
+**怎么用显卡训练？**
+程序会自动使用 NVIDIA 显卡，其他情况用 CPU。如果有 NVIDIA 显卡却显示 `使用设备: cpu`，请到 [PyTorch 官网](https://pytorch.org/get-started/locally/) 选择对应的 CUDA 版本重新安装。
 
-### 常见问题
+**提示“找不到模型文件”？**
+先运行 `python src/train_llm.py`，并确认两个命令都是在项目根目录下执行的。
 
-1. **CUDA不可用**
-   - 确保安装了CUDA版本的PyTorch
-   - 检查CUDA驱动版本兼容性
+**提示“输入里没有模型认识的字符”？**
+模型只认识训练数据里出现过的字符，默认数据全是英文。
 
-2. **内存不足**
-   - 减小batch_size
-   - 减小模型维度参数
-
-3. **模型文件不存在**
-   - 先运行训练脚本生成模型
-   - 检查checkpoints目录
+**可以加载别人给的 `.pth` 文件吗？**
+不建议。加载这种文件时可能会执行里面的代码，请只加载自己训练的模型。
 
 ## 许可证
 
-MIT License
-
-## 贡献
-
-欢迎提交Issue和Pull Request！
-
-## 📊 项目统计
-
-### ⭐ Star历史趋势
-
-[![Star History Chart](https://api.star-history.com/svg?repos=GottenZZP/simple_llm&type=Date)](https://star-history.com/#GottenZZP/simple_llm&Date)
-
-> 📈 实时更新的GitHub Star历史图表，展示项目受欢迎程度的变化趋势
-
-### 📈 项目里程碑
-
-- 🎉 **项目启动**: 实现基础Transformer架构
-- 🚀 **GPU支持**: 添加CUDA训练加速
-- 📺 **教学视频**: B站发布详细教程
-- 🔧 **优化改进**: 持续优化训练效果
-- 📚 **文档完善**: 完整的使用说明
-
----
-
-<div align="center">
-
-**感谢你的关注和支持！** ⭐
-
-如果这个项目对你有帮助，请给个Star支持一下！
-
-[🎬 B站教学视频](https://space.bilibili.com/383863169?spm_id_from=333.1007.0.0) | [📝 提交Issue](../../issues) | [🔀 Pull Request](../../pulls)
-
-</div>
+[MIT](LICENSE)
