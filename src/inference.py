@@ -5,7 +5,9 @@ from train_llm import MiniLLM, MiniTokenizer
 
 def load_model(checkpoint_path='checkpoints/final_model.pth'):
     """加载保存的模型"""
-    checkpoint = torch.load(checkpoint_path, map_location='cpu')
+    # 检查点里保存了 tokenizer 对象，PyTorch 2.6+ 需要显式关闭 weights_only 才能加载。
+    # 这会执行文件里的代码，所以只加载自己训练的模型，不要加载来历不明的 .pth 文件。
+    checkpoint = torch.load(checkpoint_path, map_location='cpu', weights_only=False)
     model = MiniLLM(vocab_size=checkpoint['vocab_size'])
     model.load_state_dict(checkpoint['model_state_dict'])
     tokenizer = checkpoint['tokenizer']
@@ -16,7 +18,10 @@ def generate_text(model, tokenizer, prompt, max_length=50, temperature=0.8):
     """生成文本序列"""
     model.eval()
     tokens = tokenizer.encode(prompt)
+    if not tokens:
+        raise ValueError("输入里没有模型认识的字符，请换成训练数据里出现过的英文字符")
     input_ids = torch.tensor([tokens])
+    max_seq_len = model.pos_encoding.size(0)
     
     # 定义停止符
     stop_tokens = set()
@@ -27,7 +32,7 @@ def generate_text(model, tokenizer, prompt, max_length=50, temperature=0.8):
     
     with torch.no_grad():
         for _ in range(max_length):
-            outputs = model(input_ids)
+            outputs = model(input_ids[:, -max_seq_len:])  # 超出最大长度时只看最近的内容
             logits = outputs[0, -1, :] / temperature
             probs = torch.softmax(logits, dim=-1)
             next_token = torch.multinomial(probs, 1).item()
@@ -79,7 +84,10 @@ def interactive_chat():
             
             # 生成文本并以打字机效果输出
             text_gen = generate_text(model, tokenizer, prompt, max_length=30, temperature=0.8)
-            typewriter_effect(text_gen, delay=0.05)
+            try:
+                typewriter_effect(text_gen, delay=0.05)
+            except ValueError as e:
+                print(e)
             
     except FileNotFoundError:
         print("错误: 找不到模型文件 'checkpoints/final_model.pth'")
